@@ -6,6 +6,7 @@ import numpy as np
 import requests
 
 from src.data import load_data, prepare_data, split_data
+from src.database import record_outcome
 
 API_URL = os.getenv("API_URL", "http://127.0.0.1:8000")
 
@@ -16,7 +17,7 @@ def simulate_traffic(count, mode, interval, seed):
     df = load_data()
     X, y = prepare_data(df)
 
-    _, X_reference, _, _, _, _ = split_data(X, y)
+    _, X_reference, _, _, y_reference, _ = split_data(X, y)
 
     successful = 0
     failed = 0
@@ -60,6 +61,13 @@ def simulate_traffic(count, mode, interval, seed):
             response.raise_for_status()
 
             result = response.json()
+
+            if mode == "normal":
+                record_outcome(
+                    prediction_id=result["prediction_id"],
+                    actual_default=int(y_reference.iloc[index]),
+                    source="uci_validation_replay"
+                )
 
             successful += 1
             probabilities.append(result["default_probability"])

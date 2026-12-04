@@ -1,0 +1,51 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: Credit Risk Monitoring
+    folder: Credit Risk MLOps
+    interval: 20s
+    rules:
+      - uid: credit-risk-data-drift
+        title: Credit Risk Data Drift Detected
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 120
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              expr: credit_risk_drift_share and (credit_risk_monitor_success == 1)
+              instant: true
+              range: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              type: math
+              expression: $A >= 0.5
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: B
+        noDataState: NoData
+        execErrState: Error
+        for: 30s
+        annotations:
+          summary: Significant credit risk feature drift detected
+          description: At least 50 percent of monitored financial features exhibit data drift.
+        labels:
+          severity: warning
+          component: model-monitoring
+        isPaused: false
