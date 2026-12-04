@@ -43,9 +43,9 @@ jobs:
           cp .env.example .env
           docker compose config --quiet
 
-      - name: Bootstrap complete platform
+      - name: Start complete platform with Docker Compose
         run: |
-          bash scripts/bootstrap.sh
+          docker compose up -d --build --wait
 
       - name: Wait for monitoring services
         run: |
