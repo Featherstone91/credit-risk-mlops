@@ -14,3 +14,7 @@ data/raw/
 data/processed/
 
 reports/
+
+.coverage
+htmlcov/
+coverage.xml
