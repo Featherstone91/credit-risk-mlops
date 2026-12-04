@@ -120,6 +120,27 @@ services:
       prefect:
         condition: service_healthy
 
+
+  monitor:
+    image: credit-risk-monitor:1.0
+    build:
+      context: .
+      dockerfile: Dockerfile.monitor
+    profiles:
+      - monitoring
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./data:/app/data:ro
+      - ./reports:/app/reports
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres_data:
     external: true

@@ -12,3 +12,5 @@ mlruns/
 prefect_data/
 data/raw/
 data/processed/
+
+reports/
