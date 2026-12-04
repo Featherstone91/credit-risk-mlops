@@ -7,10 +7,19 @@ import mlflow
 import mlflow.sklearn
 import pandas as pd
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import Response
+from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
 from pydantic import BaseModel, ConfigDict, Field
 from mlflow import MlflowClient
 from src.database import log_prediction
+from src.metrics import (
+    HTTP_REQUESTS,
+    HTTP_DURATION,
+    PREDICTIONS,
+    INFERENCE_DURATION,
+    DEFAULT_PROBABILITY
+)
 
 
 TRACKING_URI = os.getenv(
@@ -94,6 +103,44 @@ app = FastAPI(
 )
 
 
+
+@app.middleware("http")
+async def collect_http_metrics(request: Request, call_next):
+    if request.url.path == "/metrics":
+        return await call_next(request)
+
+    start = time.perf_counter()
+    status = 500
+
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+
+    finally:
+        route = request.scope.get("route")
+        endpoint = getattr(route, "path", "unmatched")
+
+        HTTP_REQUESTS.labels(
+            method=request.method,
+            endpoint=endpoint,
+            status=str(status)
+        ).inc()
+
+        HTTP_DURATION.labels(
+            method=request.method,
+            endpoint=endpoint
+        ).observe(time.perf_counter() - start)
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+    return Response(
+        content=generate_latest(),
+        media_type=CONTENT_TYPE_LATEST
+    )
+
+
 @app.get("/")
 def home():
 
@@ -157,6 +204,15 @@ def predict(customer: CreditRiskInput):
             status_code=503,
             detail="Prediction database unavailable"
         )
+
+    PREDICTIONS.labels(
+        predicted_class=str(prediction),
+        model_version=str(model_version)
+    ).inc()
+
+    INFERENCE_DURATION.observe(latency_ms / 1000)
+
+    DEFAULT_PROBABILITY.observe(probability)
 
     return {
         "prediction_id": prediction_id,
