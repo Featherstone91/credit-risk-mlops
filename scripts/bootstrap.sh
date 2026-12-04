@@ -11,7 +11,7 @@ if [ ! -f .env ]; then
     echo "Environment configuration created"
 fi
 
-mkdir -p data/raw mlartifacts
+mkdir -p data/raw mlartifacts reports
 
 if [ ! -f "data/raw/default of credit card clients.xls" ]; then
     echo "Downloading training dataset"
@@ -34,7 +34,7 @@ docker volume inspect credit-risk-pgdata >/dev/null 2>&1 || \
     docker volume create credit-risk-pgdata
 
 echo "Building application image"
-docker compose build mlflow
+docker compose build mlflow monitor
 
 echo "Starting infrastructure"
 docker compose up -d --wait postgres mlflow prefect
@@ -69,6 +69,9 @@ PY
 echo "Starting prediction services"
 docker compose up -d --wait api frontend
 
+echo "Starting monitoring infrastructure"
+docker compose up -d --wait monitor-service prometheus grafana
+
 echo "Checking API health"
 curl --fail http://127.0.0.1:8000/health
 
@@ -78,3 +81,7 @@ echo "Frontend: http://127.0.0.1:8501"
 echo "FastAPI:  http://127.0.0.1:8000/docs"
 echo "MLflow:   http://127.0.0.1:5001"
 echo "Prefect:  http://127.0.0.1:4200"
+
+echo "Prometheus: http://127.0.0.1:9090"
+echo "Grafana:    http://127.0.0.1:3000"
+echo "Monitoring: http://127.0.0.1:9101/metrics"
