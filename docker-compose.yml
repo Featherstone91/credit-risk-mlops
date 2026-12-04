@@ -4,16 +4,16 @@ services:
     image: postgres:16
     container_name: credit-risk-db
     environment:
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER:-creditrisk}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-creditrisk_dev}
+      POSTGRES_DB: ${DB_NAME:-creditrisk}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-creditrisk} -d ${DB_NAME:-creditrisk}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -27,7 +27,7 @@ services:
       - mlflow
       - server
       - --backend-store-uri
-      - sqlite:////app/mlflow.db
+      - sqlite:////app/mlflow_data/mlflow.db
       - --artifacts-destination
       - /app/mlartifacts
       - --host
@@ -39,7 +39,7 @@ services:
     ports:
       - "127.0.0.1:5001:5001"
     volumes:
-      - ./mlflow.db:/app/mlflow.db
+      - mlflow_data:/app/mlflow_data
       - ./mlartifacts:/app/mlartifacts
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5001/health"]
@@ -65,6 +65,22 @@ services:
       retries: 15
     restart: unless-stopped
 
+  initializer:
+    image: credit-risk-app:1.0
+    container_name: credit-risk-initializer
+    command: python -m src.initialize
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5001
+      PREFECT_API_URL: http://prefect:4200/api
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      mlflow:
+        condition: service_healthy
+      prefect:
+        condition: service_healthy
+    restart: "no"
+
   api:
     image: credit-risk-app:1.0
     container_name: credit-risk-api
@@ -73,12 +89,14 @@ services:
       MLFLOW_TRACKING_URI: http://mlflow:5001
       DB_HOST: postgres
       DB_PORT: "5432"
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME:-creditrisk}
+      DB_USER: ${DB_USER:-creditrisk}
+      DB_PASSWORD: ${DB_PASSWORD:-creditrisk_dev}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
+      initializer:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       mlflow:
@@ -131,9 +149,9 @@ services:
     environment:
       DB_HOST: postgres
       DB_PORT: "5432"
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME:-creditrisk}
+      DB_USER: ${DB_USER:-creditrisk}
+      DB_PASSWORD: ${DB_PASSWORD:-creditrisk_dev}
     volumes:
       - ./data:/app/data:ro
       - ./reports:/app/reports
@@ -162,14 +180,17 @@ services:
 
   monitor-service:
     image: credit-risk-monitor:1.0
+    build:
+      context: .
+      dockerfile: Dockerfile.monitor
     container_name: credit-risk-monitor-service
     command: python -m src.monitor_service
     environment:
       DB_HOST: postgres
       DB_PORT: "5432"
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME:-creditrisk}
+      DB_USER: ${DB_USER:-creditrisk}
+      DB_PASSWORD: ${DB_PASSWORD:-creditrisk_dev}
       MONITOR_INTERVAL: "60"
       MONITOR_WINDOW_SIZE: "100"
     ports:
@@ -178,6 +199,8 @@ services:
       - ./data:/app/data:ro
       - ./reports:/app/reports
     depends_on:
+      initializer:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
     restart: unless-stopped
@@ -187,9 +210,9 @@ services:
     image: grafana/grafana:12.1.1
     container_name: credit-risk-grafana
     environment:
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER:-creditrisk}
+      DB_PASSWORD: ${DB_PASSWORD:-creditrisk_dev}
+      DB_NAME: ${DB_NAME:-creditrisk}
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
       GF_USERS_ALLOW_SIGN_UP: "false"
@@ -206,8 +229,10 @@ services:
 
 volumes:
   postgres_data:
-    external: true
     name: credit-risk-pgdata
+
+  mlflow_data:
+    name: credit-risk-mlflow-data
 
   prefect_data:
   prometheus_data:
