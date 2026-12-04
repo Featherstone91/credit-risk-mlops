@@ -17,7 +17,7 @@ def simulate_traffic(count, mode, interval, seed):
     df = load_data()
     X, y = prepare_data(df)
 
-    _, X_reference, _, _, y_reference, _ = split_data(X, y)
+    _, _, X_reference, _, _, y_reference = split_data(X, y)
 
     successful = 0
     failed = 0
@@ -66,7 +66,7 @@ def simulate_traffic(count, mode, interval, seed):
                 record_outcome(
                     prediction_id=result["prediction_id"],
                     actual_default=int(y_reference.iloc[index]),
-                    source="uci_validation_replay"
+                    source="uci_test_replay"
                 )
 
             successful += 1
@@ -107,7 +107,7 @@ def simulate_traffic(count, mode, interval, seed):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
 
-    parser.add_argument("--count", type=int, default=100)
+    parser.add_argument("--count", type=int, default=500)
     parser.add_argument(
         "--mode",
         choices=["normal", "drift"],

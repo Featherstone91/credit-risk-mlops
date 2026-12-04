@@ -22,7 +22,7 @@ def load_reference_data():
     return X_train.reset_index(drop=True)
 
 
-def load_current_data(limit=100, start_id=None, end_id=None):
+def load_current_data(limit=500, start_id=None, end_id=None):
     with get_connection() as conn, conn.cursor() as cur:
 
         if start_id is not None and end_id is not None:
@@ -57,7 +57,7 @@ def load_current_data(limit=100, start_id=None, end_id=None):
 
 def generate_drift_report(
     name="latest",
-    limit=100,
+    limit=500,
     start_id=None,
     end_id=None
 ):
@@ -114,7 +114,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
 
     parser.add_argument("--name", default="latest")
-    parser.add_argument("--limit", type=int, default=100)
+    parser.add_argument("--limit", type=int, default=500)
     parser.add_argument("--start-id", type=int)
     parser.add_argument("--end-id", type=int)
 

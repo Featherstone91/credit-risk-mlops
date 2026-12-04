@@ -192,7 +192,7 @@ services:
       DB_USER: ${DB_USER:-creditrisk}
       DB_PASSWORD: ${DB_PASSWORD:-creditrisk_dev}
       MONITOR_INTERVAL: "60"
-      MONITOR_WINDOW_SIZE: "100"
+      MONITOR_WINDOW_SIZE: "500"
     ports:
       - "127.0.0.1:9101:9101"
     volumes:
