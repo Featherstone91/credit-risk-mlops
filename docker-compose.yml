@@ -182,6 +182,25 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    container_name: credit-risk-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
 volumes:
   postgres_data:
     external: true
@@ -189,3 +208,4 @@ volumes:
 
   prefect_data:
   prometheus_data:
+  grafana_data:
