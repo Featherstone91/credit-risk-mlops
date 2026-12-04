@@ -9,6 +9,12 @@ scrape_configs:
       - targets:
           - "api:8000"
 
+  - job_name: "credit-risk-monitor"
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - "monitor-service:9101"
+
   - job_name: "prometheus"
     static_configs:
       - targets:

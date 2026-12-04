@@ -159,6 +159,29 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+
+  monitor-service:
+    image: credit-risk-monitor:1.0
+    container_name: credit-risk-monitor-service
+    command: python -m src.monitor_service
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      MONITOR_INTERVAL: "60"
+      MONITOR_WINDOW_SIZE: "100"
+    ports:
+      - "127.0.0.1:9101:9101"
+    volumes:
+      - ./data:/app/data:ro
+      - ./reports:/app/reports
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   postgres_data:
     external: true

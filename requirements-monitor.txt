@@ -4,3 +4,4 @@ scikit-learn==1.6.1
 evidently==0.7.23
 psycopg[binary]==3.3.9
 xlrd==2.0.2
+prometheus-client==0.26.0
