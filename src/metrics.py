@@ -1,6 +1,5 @@
 from prometheus_client import Counter, Histogram
 
-
 HTTP_REQUESTS = Counter(
     "credit_risk_http_requests_total",
     "Total HTTP requests",

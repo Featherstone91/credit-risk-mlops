@@ -23,10 +23,9 @@ def log_prediction(
     default_probability,
     latency_ms
 ):
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
+    with get_connection() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
                 INSERT INTO predictions (
                     model_name,
                     model_version,
@@ -38,25 +37,24 @@ def log_prediction(
                 VALUES (%s, %s, %s, %s, %s, %s)
                 RETURNING prediction_id
                 """,
-                (
-                    model_name,
-                    str(model_version),
-                    Jsonb(input_features),
-                    int(prediction),
-                    float(default_probability),
-                    float(latency_ms)
-                )
+            (
+                model_name,
+                str(model_version),
+                Jsonb(input_features),
+                int(prediction),
+                float(default_probability),
+                float(latency_ms)
             )
+        )
 
-            return cur.fetchone()[0]
+        return cur.fetchone()[0]
 
 
 def test_connection():
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute("SELECT current_database()")
-            database = cur.fetchone()[0]
-            print(f"Connected to PostgreSQL: {database}")
+    with get_connection() as conn, conn.cursor() as cur:
+        cur.execute("SELECT current_database()")
+        database = cur.fetchone()[0]
+        print(f"Connected to PostgreSQL: {database}")
 
 
 if __name__ == "__main__":

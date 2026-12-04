@@ -4,10 +4,9 @@ import mlflow
 import mlflow.sklearn
 import numpy as np
 import pytest
-
 from sklearn.metrics import accuracy_score, roc_auc_score
-from src.data import load_data, prepare_data, split_data
 
+from src.data import load_data, prepare_data, split_data
 
 pytestmark = pytest.mark.model
 

@@ -1,23 +1,18 @@
 import os
+
 import mlflow
 import mlflow.sklearn
-
 from mlflow import MlflowClient
 from mlflow.exceptions import MlflowException
 from sklearn.metrics import (
     accuracy_score,
-    roc_auc_score,
+    f1_score,
     precision_score,
     recall_score,
-    f1_score
+    roc_auc_score,
 )
 
-from src.data import (
-    load_data,
-    validate_data,
-    prepare_data,
-    split_data
-)
+from src.data import load_data, prepare_data, split_data, validate_data
 
 TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "http://127.0.0.1:5001")
 EXPERIMENT_NAME = "Credit Risk Classification"

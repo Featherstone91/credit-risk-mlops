@@ -2,7 +2,6 @@ import subprocess
 
 import pytest
 
-
 pytestmark = pytest.mark.integration
 
 
@@ -84,6 +83,7 @@ assert detected == expected_drift
             "monitor", "python", "-c",
             code, mode, str(expected_drift)
         ],
+        check=False,
         capture_output=True,
         text=True,
         timeout=180

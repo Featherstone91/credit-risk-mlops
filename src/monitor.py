@@ -3,13 +3,11 @@ import json
 from pathlib import Path
 
 import pandas as pd
-
 from evidently import Report
 from evidently.presets import DataDriftPreset
 
 from src.data import load_data, prepare_data, split_data
 from src.database import get_connection
-
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 REPORT_DIR = PROJECT_ROOT / "reports"
@@ -25,32 +23,31 @@ def load_reference_data():
 
 
 def load_current_data(limit=100, start_id=None, end_id=None):
-    with get_connection() as conn:
-        with conn.cursor() as cur:
+    with get_connection() as conn, conn.cursor() as cur:
 
-            if start_id is not None and end_id is not None:
-                cur.execute(
-                    """
+        if start_id is not None and end_id is not None:
+            cur.execute(
+                """
                     SELECT input_features
                     FROM predictions
                     WHERE prediction_id BETWEEN %s AND %s
                     ORDER BY prediction_id
                     """,
-                    (start_id, end_id)
-                )
+                (start_id, end_id)
+            )
 
-            else:
-                cur.execute(
-                    """
+        else:
+            cur.execute(
+                """
                     SELECT input_features
                     FROM predictions
                     ORDER BY prediction_id DESC
                     LIMIT %s
                     """,
-                    (limit,)
-                )
+                (limit,)
+            )
 
-            rows = cur.fetchall()
+        rows = cur.fetchall()
 
     if not rows:
         raise ValueError("No prediction records found")

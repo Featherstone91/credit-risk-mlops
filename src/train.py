@@ -1,30 +1,23 @@
-from uuid import uuid4
 import os
+from uuid import uuid4
+
 import mlflow
 import mlflow.sklearn
-
+from mlflow.models import infer_signature
 from sklearn.dummy import DummyClassifier
-from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.preprocessing import StandardScaler
-from sklearn.pipeline import Pipeline
-
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
-    roc_auc_score,
+    f1_score,
     precision_score,
     recall_score,
-    f1_score
+    roc_auc_score,
 )
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
-from mlflow.models import infer_signature
-
-from src.data import (
-    load_data,
-    validate_data,
-    prepare_data,
-    split_data
-)
+from src.data import load_data, prepare_data, split_data, validate_data
 
 
 def train_models():
@@ -40,7 +33,7 @@ def train_models():
 
     X, y = prepare_data(df)
 
-    X_train, X_val, X_test, y_train, y_val, y_test = (
+    X_train, X_val, _X_test, y_train, y_val, _y_test = (
         split_data(X, y)
     )
 

@@ -2,11 +2,11 @@ import pandas as pd
 import pytest
 
 from src.data import (
+    EXCLUDED_COLUMNS,
     load_data,
-    validate_data,
     prepare_data,
     split_data,
-    EXCLUDED_COLUMNS
+    validate_data,
 )
 
 

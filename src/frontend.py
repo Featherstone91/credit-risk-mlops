@@ -1,6 +1,7 @@
 import os
-import requests
+
 import pandas as pd
+import requests
 import streamlit as st
 
 API_URL = os.getenv(

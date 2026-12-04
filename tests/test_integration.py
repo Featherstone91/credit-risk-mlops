@@ -5,7 +5,6 @@ import requests
 
 from src.database import get_connection
 
-
 pytestmark = pytest.mark.integration
 
 API_URL = os.getenv(
@@ -131,20 +130,19 @@ def test_unexpected_feature():
 def test_database_prediction_logging():
     result = predict(customer())
 
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
+    with get_connection() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
                 SELECT prediction,
                        default_probability,
                        model_version
                 FROM predictions
                 WHERE prediction_id = %s
                 """,
-                (result["prediction_id"],)
-            )
+            (result["prediction_id"],)
+        )
 
-            row = cur.fetchone()
+        row = cur.fetchone()
 
     assert row is not None
     assert row[0] == result["prediction"]

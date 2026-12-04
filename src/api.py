@@ -1,26 +1,27 @@
+import logging
 import os
 import time
-import logging
 from contextlib import asynccontextmanager
 
 import mlflow
 import mlflow.sklearn
 import pandas as pd
-
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import Response
-from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
-from pydantic import BaseModel, ConfigDict, Field
 from mlflow import MlflowClient
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from pydantic import BaseModel, ConfigDict, Field
+
 from src.database import log_prediction
 from src.metrics import (
-    HTTP_REQUESTS,
+    DEFAULT_PROBABILITY,
     HTTP_DURATION,
-    PREDICTIONS,
+    HTTP_REQUESTS,
     INFERENCE_DURATION,
-    DEFAULT_PROBABILITY
+    PREDICTIONS,
 )
 
+logger = logging.getLogger(__name__)
 
 TRACKING_URI = os.getenv(
     "MLFLOW_TRACKING_URI",
@@ -199,7 +200,7 @@ def predict(customer: CreditRiskInput):
             latency_ms=latency_ms
         )
     except Exception:
-        logging.exception("Prediction logging failed")
+        logger.exception("Prediction logging failed")
         raise HTTPException(
             status_code=503,
             detail="Prediction database unavailable"

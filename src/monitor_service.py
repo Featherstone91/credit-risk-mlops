@@ -1,14 +1,15 @@
+import logging
 import os
 import time
-import logging
 
-from prometheus_client import Gauge, Counter, start_http_server
+from prometheus_client import Counter, Gauge, start_http_server
 
-from src.monitor import generate_drift_report
 from src.database import get_connection
-
+from src.monitor import generate_drift_report
 
 logging.basicConfig(level=logging.INFO)
+
+logger = logging.getLogger(__name__)
 
 INTERVAL = int(os.getenv("MONITOR_INTERVAL", "60"))
 WINDOW_SIZE = int(os.getenv("MONITOR_WINDOW_SIZE", "100"))
@@ -53,15 +54,14 @@ MONITOR_ERRORS = Counter(
 
 
 def run_monitoring_cycle():
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT COUNT(*) FROM predictions"
-            )
-            count = cur.fetchone()[0]
+    with get_connection() as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT COUNT(*) FROM predictions"
+        )
+        count = cur.fetchone()[0]
 
     if count < WINDOW_SIZE:
-        logging.info(
+        logger.info(
             "Waiting for sufficient predictions: %s/%s",
             count,
             WINDOW_SIZE
@@ -108,7 +108,7 @@ def run_monitoring_cycle():
     LAST_SUCCESS.set(time.time())
     MONITOR_SUCCESS.set(1)
 
-    logging.info(
+    logger.info(
         "Monitoring complete: %s drifted features, "
         "drift share %.2f%%, alert=%s",
         count,
@@ -120,7 +120,7 @@ def run_monitoring_cycle():
 if __name__ == "__main__":
     start_http_server(9101)
 
-    logging.info("Monitoring metrics available on port 9101")
+    logger.info("Monitoring metrics available on port 9101")
 
     while True:
         try:
@@ -129,6 +129,6 @@ if __name__ == "__main__":
         except Exception:
             MONITOR_ERRORS.inc()
             MONITOR_SUCCESS.set(0)
-            logging.exception("Monitoring cycle failed")
+            logger.exception("Monitoring cycle failed")
 
         time.sleep(INTERVAL)

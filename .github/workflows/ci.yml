@@ -35,6 +35,9 @@ jobs:
           python -m pip install -r requirements.txt
           python -m pip install -r requirements-dev.txt
 
+      - name: Run Python linting
+        run: python -m ruff check src/ tests/
+
       - name: Validate Docker configuration
         run: |
           cp .env.example .env
@@ -87,3 +90,44 @@ jobs:
         if: always()
         run: |
           docker compose down --remove-orphans
+
+  publish-images:
+    name: Publish Docker Images to GHCR
+    needs: validate-platform
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate with GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io \
+            -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and publish Docker images
+        run: |
+          REPO=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          APP_IMAGE="ghcr.io/${REPO}/app"
+          MONITOR_IMAGE="ghcr.io/${REPO}/monitor"
+
+          docker build \
+            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            -t "$APP_IMAGE:latest" \
+            -t "$APP_IMAGE:${{ github.sha }}" .
+
+          docker build -f Dockerfile.monitor \
+            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            -t "$MONITOR_IMAGE:latest" \
+            -t "$MONITOR_IMAGE:${{ github.sha }}" .
+
+          docker push --all-tags "$APP_IMAGE"
+          docker push --all-tags "$MONITOR_IMAGE"

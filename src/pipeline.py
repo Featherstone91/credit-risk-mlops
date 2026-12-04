@@ -1,8 +1,8 @@
-from prefect import flow, task, get_run_logger
+from prefect import flow, get_run_logger, task
 
 from src.data import load_data, validate_data
-from src.train import train_models
 from src.register import register_best_model
+from src.train import train_models
 
 
 @task(name="Validate Dataset")
