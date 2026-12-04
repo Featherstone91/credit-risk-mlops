@@ -1,0 +1,128 @@
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: credit-risk-db
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  mlflow:
+    image: credit-risk-app:1.0
+    build: .
+    container_name: credit-risk-mlflow
+    command:
+      - mlflow
+      - server
+      - --backend-store-uri
+      - sqlite:////app/mlflow.db
+      - --artifacts-destination
+      - /app/mlartifacts
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "5001"
+      - --allowed-hosts
+      - "mlflow:5001,localhost:5001,127.0.0.1:5001"
+    ports:
+      - "127.0.0.1:5001:5001"
+    volumes:
+      - ./mlflow.db:/app/mlflow.db
+      - ./mlartifacts:/app/mlartifacts
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
+  prefect:
+    image: credit-risk-app:1.0
+    container_name: credit-risk-prefect
+    command: prefect server start --host 0.0.0.0
+    environment:
+      PREFECT_HOME: /app/prefect_data
+    ports:
+      - "127.0.0.1:4200:4200"
+    volumes:
+      - prefect_data:/app/prefect_data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4200/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
+  api:
+    image: credit-risk-app:1.0
+    container_name: credit-risk-api
+    command: python -m uvicorn src.api:app --host 0.0.0.0 --port 8000
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5001
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
+  frontend:
+    image: credit-risk-app:1.0
+    container_name: credit-risk-frontend
+    command: streamlit run src/frontend.py --server.address 0.0.0.0 --server.port 8501 --server.headless true
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+
+  trainer:
+    image: credit-risk-app:1.0
+    command: python -m src.pipeline
+    profiles:
+      - training
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5001
+      PREFECT_API_URL: http://prefect:4200/api
+    volumes:
+      - ./data:/app/data:ro
+    depends_on:
+      mlflow:
+        condition: service_healthy
+      prefect:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+    external: true
+    name: credit-risk-pgdata
+
+  prefect_data:
