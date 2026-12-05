@@ -12,7 +12,8 @@ pytestmark = pytest.mark.integration
         ("drift", True)
     ]
 )
-def test_data_drift_detection(mode, expected_drift):
+@pytest.mark.parametrize("seed", [42, 123, 456])
+def test_data_drift_detection(mode, expected_drift, seed):
     code = """
 import sys
 import numpy as np
@@ -23,13 +24,14 @@ from src.data import load_data, prepare_data, split_data
 
 mode = sys.argv[1]
 expected_drift = sys.argv[2] == "True"
+seed = int(sys.argv[3])
 
 X, y = prepare_data(load_data())
-reference, validation, _, _, _, _ = split_data(X, y)
+reference, _, test, _, _, _ = split_data(X, y)
 
-rng = np.random.default_rng(42)
-indices = rng.integers(0, len(validation), size=100)
-current = validation.iloc[indices].copy().reset_index(drop=True)
+rng = np.random.default_rng(seed)
+indices = rng.integers(0, len(test), size=500)
+current = test.iloc[indices].copy().reset_index(drop=True)
 
 if mode == "drift":
     current["LIMIT_BAL"] = (
@@ -81,7 +83,7 @@ assert detected == expected_drift
             "docker", "compose", "run",
             "--rm", "-T", "--no-deps",
             "monitor", "python", "-c",
-            code, mode, str(expected_drift)
+            code, mode, str(expected_drift), str(seed)
         ],
         check=False,
         capture_output=True,

@@ -14,7 +14,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 INTERVAL = int(os.getenv("MONITOR_INTERVAL", "60"))
-WINDOW_SIZE = int(os.getenv("MONITOR_WINDOW_SIZE", "100"))
+WINDOW_SIZE = int(os.getenv("MONITOR_WINDOW_SIZE", "500"))
 DRIFT_THRESHOLD = 0.5
 
 

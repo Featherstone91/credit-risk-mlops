@@ -13,7 +13,7 @@ REPORT_DIR = PROJECT_ROOT / "reports"
 
 
 def load_performance_data(
-    limit=100,
+    limit=500,
     start_id=None,
     end_id=None
 ):
@@ -59,7 +59,7 @@ def load_performance_data(
 
 def generate_performance_report(
     name="latest",
-    limit=100,
+    limit=500,
     start_id=None,
     end_id=None
 ):
@@ -167,7 +167,7 @@ def generate_performance_report(
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--name", default="latest")
-    parser.add_argument("--limit", type=int, default=100)
+    parser.add_argument("--limit", type=int, default=500)
 
     args = parser.parse_args()
 
